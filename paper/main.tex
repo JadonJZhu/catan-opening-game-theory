@@ -1,6 +1,6 @@
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
-\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,hyperref,xcolor,enumitem,caption,subcaption}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,hyperref,xcolor,enumitem,caption,subcaption,multirow}
 \usepackage[T1]{fontenc}
 \usepackage{xurl}
 \usepackage{lmodern}
@@ -19,7 +19,7 @@
 \maketitle
 
 \begin{abstract}
-In the board game \emph{Catan}, the two opening settlements each player places largely decide their income for the rest of the game. We model the two-player opening on the official beginner board as a sequential game: the players draft settlements in snake order (P1, P2, P2, P1), and each move chooses one of four kinds of location (City, Road, Balanced or Port). A hand's value is its scarcity-weighted expected income, plus a diversity bonus, plus the extra cards a port earns by beating the bank's 4:1 rate. With two players, anything that helps one player hurts the other, so the payoff is P1's lead and the game is \emph{zero-sum}. Backward induction gives the draft Balanced $\to$ City $\to$ Road $\to$ Balanced, in which P1 ends up $0.83$ cards per 36 rolls ahead. We prove that this is the game's \emph{only} Nash equilibrium outcome. Infinitely many Nash equilibria (some of them mixed) produce it, but by the minimax theorem they all give the same payoffs. We therefore select the subgame-perfect equilibrium, whose plans are optimal at every node, even nodes that are never reached. An exact solve over all 54 individual spots agrees. The result holds for every diversity bonus we tried and every port valuation up to the generous ``trade everything'' bound.
+In the board game \emph{Catan}, the two opening settlements each player places largely decide their income for the rest of the game. We model the two-player opening on the official beginner board as a sequential game: the players draft settlements in snake order (P1, P2, P2, P1), and each move chooses one of four kinds of location (City, Road, Balanced or Port). A hand's value is its scarcity-weighted expected income, plus a diversity bonus, plus the extra cards a port earns by beating the bank's 4:1 rate. With two players, anything that helps one player hurts the other, so the payoff is P1's lead and the game is \emph{zero-sum}. A recursive backward-induction solver gives the draft Balanced $\to$ City $\to$ Road $\to$ Balanced, in which P1 ends up $0.83$ cards per 36 rolls ahead. A strategy in this game is a complete plan with a move for every situation, so many different pairs of strategies are Nash equilibria; in fact there are infinitely many. We prove that all of them play this same draft and, by the minimax theorem, give the same payoffs. We select the subgame-perfect equilibrium, whose plans are optimal even in situations that never arise. An exact solve over all 54 individual spots agrees, and the result holds for every diversity bonus we tried and every port valuation up to the generous ``trade everything'' bound.
 \end{abstract}
 
 \section{Introduction}
@@ -27,7 +27,7 @@ In the board game \emph{Catan}, the two opening settlements each player places l
 
 The opening is strategic because good spots are scarce, and the distance rule limits the available options even further. This is a small example of \emph{competitive site selection}: two firms choosing store locations face the same problem~\cite{hotelling}. \emph{Catan} is a race to 10 points with exactly one winner. With two players, each player's chance of winning is one minus the other's, so anything that helps one player hurts the other. We therefore model the opening as a \textbf{zero-sum} game: each player's payoff is their \emph{lead} in value over the other.
 
-Section~\ref{sec:model} builds the model. Section~\ref{sec:solve} solves it by backward induction. Section~\ref{sec:ne} finds \emph{all} Nash equilibria, and Section~\ref{sec:best} decides which one is most beneficial. Section~\ref{sec:robust} tests how robust the answer is, and Section~\ref{sec:disc} discusses limitations.
+Section~\ref{sec:model} builds the model. Section~\ref{sec:concepts} explains, with examples from our game, the difference between a move, a strategy, a Nash equilibrium and a subgame-perfect equilibrium. Section~\ref{sec:solve} solves the game by backward induction and explains how we computed it. Section~\ref{sec:ne} finds \emph{all} Nash equilibria, and Section~\ref{sec:best} decides which one is most beneficial. Section~\ref{sec:robust} tests how robust the answer is, and Section~\ref{sec:disc} discusses limitations.
 
 \section{The Model}\label{sec:model}
 \paragraph{Board and income.} We use the rulebook's beginner board~\cite{catan} (Figure~\ref{fig:board}). A tile with number $n$ produces whenever $n$ is rolled. The number of dice combinations that roll $n$, its \emph{pips} $p(n)$, is $p(6)=p(8)=5$, $p(5)=p(9)=4$, and so on down to $p(2)=p(12)=1$. For a set $S$ of settlements, let $\mathrm{prod}_S(r)$ be the total pips of the tiles with resource $r$ that touch $S$. This equals the expected number of $r$ cards per 36 rolls, the payoff unit we use throughout. We name a vertex by a number, such as $v_{33}$. The number is only the order in which our code lists the vertices, so it has no meaning on the board. Figure~\ref{fig:board} prints the label of every vertex this paper mentions.
@@ -54,9 +54,9 @@ V(S) \;=\; \underbrace{\sum_r w_r\,\mathrm{prod}_S(r)}_{\text{income}} \;+\; \un
 \begin{itemize}
 \item \emph{Scarcity weights.} The board's supply $s_r$ of a resource is the total pips of its tiles: 13 for wood and grain, 12 for brick, and 10 for wool and ore. We value a resource in inverse proportion to its supply: $w_r=\bar s/s_r$, where $\bar s=11.6$ is the average supply. This gives $w=0.89$ for wood and grain, $0.97$ for brick, and $1.16$ for wool and ore.
 \item \emph{Diversity.} Every building needs several resources, so each \emph{different} resource a player produces is worth a bonus $\delta$ (baseline $\delta=1$).
-\item \emph{Ports.} The bank trades 4 of one card for 1 card of the trader's choice. A 3:1 port improves this to 3-for-1, and a 2:1 port for resource $r$ improves it to 2-for-1 \emph{for $r$ only}. Let $q_S(r)$ be the best rate (cards received per card given) open to $S$ for resource $r$: $\tfrac12$ with the 2:1 port for $r$, else $\tfrac13$ with any 3:1 port, else $\tfrac14$. Each card of $r$ traded then earns $q_S(r)-\tfrac14$ more than the bank would give. The parameter $\sigma$ is the share of income a player trades away. Our baseline $\sigma=1$ assumes \emph{every} card is traded, a generous upper bound on what a port is worth.
+\item \emph{Ports.} The bank trades 4 of one card for 1 card of the trader's choice. A 3:1 port improves this to 3-for-1, and a 2:1 port for resource $r$ improves it to 2-for-1 \emph{for $r$ only}. Let $q_S(r)$ be the best rate (cards received per card given) open to $S$ for resource $r$: $\tfrac12$ with the 2:1 port for $r$, else $\tfrac13$ with any 3:1 port, else $\tfrac14$. Each card of $r$ traded then earns $q_S(r)-\tfrac14$ more than the bank would give. The parameter $\sigma\in[0,1]$ is the share of income a player trades away. Our baseline $\sigma=1$ assumes \emph{every} card is traded, a generous upper bound on what a port is worth.
 \end{itemize}
-For example, $v_{46}$ sits on the 2:1 wool port and touches two wool tiles (6 pips), so its port gain is $(\tfrac12-\tfrac14)\cdot 6 = 1.5$. $v_{26}$ sits on the 2:1 \emph{brick} port but produces no brick, so on its own its port gain is $0$. A port's value depends on what its owner produces. In real games players trade far fewer cards, perhaps $\sigma\approx0.2$. We keep $\sigma=1$ as the baseline because it gives ports every advantage. If ports lose even then, they lose for any smaller $\sigma$, and Section~\ref{sec:robust} confirms that the draft is the same for every $\sigma\le1$.
+For example, $v_{46}$ sits on the 2:1 wool port and touches two wool tiles (6 pips), so its port gain is $(\tfrac12-\tfrac14)\cdot 6 = 1.5$. $v_{26}$ sits on the 2:1 \emph{brick} port but produces no brick, so on its own its port gain is $0$. A port's value depends on what its owner produces. In real games players trade far fewer cards, perhaps $\sigma\approx0.2$. We keep $\sigma=1$ as the baseline because it gives ports every advantage. If ports lose even then, they lose for any smaller $\sigma$, and Section~\ref{sec:robust} confirms that the draft is the same for every $\sigma\in[0,1]$.
 
 \paragraph{Payoff.} P1 ends with hand $S_1$ and P2 with $S_2$. The payoffs are
 \begin{equation}\label{eq:u}
@@ -70,27 +70,65 @@ u_1 = V(S_1)-V(S_2), \qquad u_2=-u_1 .
 
 \paragraph{The game.} Four moves in the order P1, P2, P2, P1, each choosing a category with at least one legal vertex left. Both players see every earlier move, so this is a finite game with perfect information. It has 85 decision nodes and 254 end positions.
 
+\section{Moves, Strategies and Equilibria}\label{sec:concepts}
+In a sequential game, several different objects can all be drawn as trees: the game itself, one play of it, and a player's plan. They are easy to confuse, so we define each one before we use it, with an example from our draft.
+\begin{description}[leftmargin=1.2em]
+\item[The game tree] lists everything that \emph{could} happen. Each node is a point where one player picks, and each branch is a category. Figure~\ref{fig:tree} shows its top two levels. The tree is the game, not anybody's plan.
+\item[A move] is one choice at one node, such as ``after P1 opens B, P2 takes C.'' A \textbf{play} is one path from the root to an end position: four moves, such as $B\to C\to R\to B$.
+\item[A strategy] is a \emph{complete} plan for one player: one move at \emph{every} node where that player could be asked to move, including nodes that are never reached. Think of it as a rulebook written before the game and handed to a referee who plays for you. The referee must never get stuck, so the rulebook needs an entry for every situation. P2 moves at 4 nodes after P1's opening and at 16 nodes after the first two picks, so a strategy for P2 is a list of $4+16=20$ moves. P1 moves at the root and at 64 nodes before the last pick, so a strategy for P1 is a list of $1+64=65$ moves. For example, a strategy for P2 could begin
+\begin{center}\small
+\emph{If P1 opens C, take B. If P1 opens R, take B. If P1 opens B, take C. If P1 opens P, take C.}
+\end{center}
+and continue with 16 entries for P2's second pick. A strategy is a table, not a path. In any one game only one of these four entries is used. A \emph{mixed} strategy may also randomize, for example ``if P1 opens P, flip a coin between C and P.''
+\item[A strategy profile] is one strategy for each player. Together, the two rulebooks decide the play and therefore the payoffs.
+\item[A Nash equilibrium (NE)] is a strategy profile in which neither player can raise their own payoff by switching to a different strategy while the other player's strategy stays fixed. An NE is a \emph{pair of rulebooks}, not a play. Two different NE can produce the same play if their rulebooks differ only in entries that are never used.
+\item[A subgame-perfect equilibrium (SPE)]~\cite{selten} is a strategy profile in which every entry of each rulebook is a best move at its node, given the rest of the profile, \emph{whether or not that node is reached}. Formally, it is an NE in every \emph{subgame} (the rest of the game from any node on). Every SPE is an NE, but not conversely. The NE test only compares payoffs, and an entry that is never used cannot change a payoff, so an NE may contain entries that are not best moves. Section~\ref{sec:ne} gives a concrete example.
+\end{description}
+Backward induction (next section) picks a best move at every node, reached or not. So it produces a complete strategy for each player, and the resulting profile is an SPE~\cite{kuhn}.
 
 \section{Solving the Draft by Backward Induction}\label{sec:solve}
 We solve from the end. P1's last move is easy: take the category that maximizes $u_1$. Next, P2's second move minimizes $u_1$, knowing how P1 will answer. Working backward in this way gives every node a \emph{value}: the lead P1 ends up with if both players play optimally from that node on. When a mover is exactly indifferent, we break the tie by the fixed order C, R, B, P. Section~\ref{sec:ne} shows that this choice does not matter.
 
-Table~\ref{tab:reply} shows the top of the tree. Each row is an opening for P1, each column is P2's first reply, and each cell is P1's lead after the last two moves are played optimally. P2 will choose the reply that is worst for P1, the row minimum, so P1 opens with the row whose minimum is largest. This is a \emph{maximin} choice that can be checked by hand. Appendix~\ref{app:work} works out one cell of the table step by step and computes the hand values of Table~\ref{tab:hands}.
+\paragraph{How we computed the values.} The game has only 254 end positions, so a computer can evaluate all of them. Our solver is one recursive function, $\mathrm{solve}(h)$. Its input $h$ is a \emph{history}: the categories picked so far. For example, $h=BC$ means that P1 opened B and P2 replied C.
+\begin{enumerate}
+\item If $h$ has four picks, the draft is over. The function replays the draft in order. Each pick takes the best still-legal vertex in its category for the player who makes it, where \emph{legal} means not taken and not next to a taken vertex. This gives the two hands, and the function returns P1's lead $u_1=V(S_1)-V(S_2)$ from equation~\eqref{eq:u}.
+\item Otherwise, the function calls itself on $h+c$ for every category $c$ that still has a legal vertex. It returns the \emph{largest} of these values if P1 moves next and the \emph{smallest} if P2 moves next.
+\end{enumerate}
+\begin{center}\small
+\begin{minipage}{0.62\textwidth}
+\begin{verbatim}
+def solve(h):
+    if len(h) == 4:                     # end position
+        S1, S2 = replay_draft(h)
+        return V(S1) - V(S2)
+    vals = [solve(h + c) for c in legal_categories(h)]
+    return max(vals) if P1_moves_next(h) else min(vals)
+\end{verbatim}
+\end{minipage}
+\end{center}
+Calling $\mathrm{solve}$ on the empty history visits all 85 decision nodes and all 254 end positions and returns the value of the game. Every end position replays its own full history, so the last pick always knows which spots are already gone. This is how backward induction handles early picks that limit later ones. As the calls return, we record at each node its value and the move or moves that achieve it. These recorded moves are the backward-induction strategies.
 
-\begin{table}[h]\centering\small
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{sequential_tree.png}
+\caption{Top of the game tree, with the value $\mathrm{solve}(h)$ at each node (P1's lead under optimal play). The bottom row is $\mathrm{solve}$ of each two-pick history, which is Table~\ref{tab:reply}. Each P2 node takes the smallest value below it, and P1 takes the largest of those.}\label{fig:tree}
+\end{figure}
+
+Figure~\ref{fig:tree} and Table~\ref{tab:reply} show the top two levels of this computation. Each cell of the table is the value of one two-pick history. For example, the cell in row B, column C is $\mathrm{solve}(BC)=0.83$, which the solver obtains from the 16 end positions that follow $BC$. Appendix~\ref{app:work} works out this cell by hand (Table~\ref{tab:worked}). P2 chooses the reply that is worst for P1, so each row minimum is the value after that opening. P1 then opens with the row whose minimum is largest. This is a \emph{maximin} choice that can be checked by hand.
+
+\begin{table}[htbp]\centering\small
 \replytable
 \caption{P1's lead (cards per 36 rolls) after P1's opening (row) and P2's first reply (column), with the last two moves played optimally. Bold: P2's best reply in each row. Boxed: P1's maximin opening.}\label{tab:reply}
 \end{table}
 
 \begin{result}\label{prop:spe}
-The subgame-perfect equilibrium (SPE) path is $B\to C\to R\to B$. P1 first takes the best spot on the board, $v_{33}$ (wood~3, ore~8, wool~5). P2 then takes the best City spot $v_{42}$, followed by the Road spot $v_{13}$. Finally, P1 takes the brick/ore spot $v_3$. P1 leads by $u_1^*=0.83$ cards per 36 rolls (Table~\ref{tab:hands}, Figure~\ref{fig:spe}).
+Backward induction gives the subgame-perfect equilibrium (SPE). Its play is $B\to C\to R\to B$. P1 first takes the best spot on the board, $v_{33}$ (wood~3, ore~8, wool~5). P2 then takes the best City spot $v_{42}$, followed by the Road spot $v_{13}$. Finally, P1 takes the brick/ore spot $v_3$. P1 leads by $u_1^*=0.83$ cards per 36 rolls (Table~\ref{tab:hands}, Figure~\ref{fig:spe}).
 \end{result}
 \begin{figure}[htbp]\centering
-\includegraphics[width=0.53\textwidth]{sequential_tree.png}\hfill
-\includegraphics[width=0.44\textwidth]{sequential_board.png}
-\caption{Left: top of the game tree with backward-induction values (P1's lead). Right: the equilibrium placements, numbered in draft order.}\label{fig:spe}
+\includegraphics[width=0.55\textwidth]{sequential_board.png}
+\caption{The equilibrium placements, numbered in draft order.}\label{fig:spe}
 \end{figure}
 
-\begin{table}[h]\centering\small
+\begin{table}[htbp]\centering\small
 \handtable
 \caption{The two players in the equilibrium. P1's lead is $26.43-25.60=0.83$.}\label{tab:hands}
 \end{table}
@@ -99,7 +137,7 @@ Three things stand out. First, \textbf{nobody opens on a port}. A Port opening i
 
 
 \section{All Nash Equilibria}\label{sec:ne}
-In a sequential game, a \emph{strategy} is a complete plan. It says what the player would do at \emph{every} node where they move, including nodes that are never reached in actual play. For example, P2's strategy must say how P2 would reply to a Port opening, even though P1 never opens on a port. A \emph{Nash equilibrium} (NE) is a pair of strategies, one per player, such that neither player can gain by changing their own strategy while the other's stays the same. The \emph{outcome} of an NE is the sequence of moves that actually happens when both players follow it. Two NE can differ only at nodes that are never reached. Then they are different strategy pairs with the same outcome. So we answer two separate questions: which outcomes an NE can produce, and how many NE there are. (In the simultaneous games of a first course every move is actually played, so there are no unreached nodes and this distinction does not come up.) We use three classical facts~\cite{osborne}.
+Recall from Section~\ref{sec:concepts} that an NE is a pair of complete strategies, and that its \emph{outcome} is the play that actually happens when both players follow it. So we answer two separate questions: which outcomes an NE can produce, and how many NE there are. (In the simultaneous games of a first course every move is actually played, so there are no unreached nodes and this distinction does not come up.) We use three classical facts~\cite{osborne}.
 
 \begin{theorem}[Zermelo, Kuhn; von Neumann]\label{thm:minimax}
 In a finite two-player zero-sum game with perfect information:
@@ -109,45 +147,63 @@ In a finite two-player zero-sum game with perfect information:
 \end{theorem}
 Part (ii) holds because in a zero-sum game an NE strategy is exactly a \emph{maximin} strategy: it guarantees its owner the most they can be sure of no matter what the opponent does. Both players' guarantees meet at one number, the value. So in our game \textbf{every Nash equilibrium gives $(u_1,u_2)=(0.83,-0.83)$}.
 
-\paragraph{Every equilibrium outcome.} Which plays of the game can an NE produce? A play $z$ is an NE outcome exactly when no player on it can gain by deviating, even if the opponent then punishes as hard as possible. In a zero-sum game the hardest punishment is the opponent's optimal play, so a deviator receives the backward-induction value of the branch they deviate into. We applied this test to all 254 end positions. \textbf{Exactly one passes: $B\to C\to R\to B$.} So every NE produces the same draft. The NE themselves are not unique, because they can differ at nodes off this path, as we explain next.
+\paragraph{Every equilibrium outcome.} Which plays of the game can an NE produce? A play $z$ is an NE outcome exactly when no player on it can gain by deviating, even if the opponent then punishes as hard as possible. In a zero-sum game the hardest punishment is the opponent's optimal play, so a deviator receives the backward-induction value of the branch they deviate into. We applied this test to all 254 end positions. \textbf{Exactly one passes: $B\to C\to R\to B$.} So every NE produces the same draft. The NE themselves are not unique, because their rulebooks can differ at nodes off this path, as we show next.
 
-\paragraph{Why there are infinitely many equilibria.} The NE test only asks whether a player gains by switching strategies. Changing a plan at a node that is never reached does not change what happens, so it changes nobody's payoff. A player's plan at an unreached node therefore does not have to be optimal. It only has to leave the opponent with no reason to go there. On the path itself every mover has one strictly best move (there are no ties), so no NE ever randomizes on the path. Off the path, there is a lot of freedom, in two ways.
+\paragraph{A concrete example: two equilibria with the same play.} Let $s_1^*$ and $s_2^*$ be the backward-induction strategies of Result~\ref{prop:spe}. Table~\ref{tab:twone} lists the first four entries of $s_2^*$ next to those of a second strategy $s_2'$. The two are identical except for one entry: after a Port opening, $s_2'$ replies P instead of C. Both strategies make P2's second pick optimally.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{c|cc|cc}
+ & \multicolumn{2}{c|}{\textbf{P2 plays $s_2^*$} (SPE)} & \multicolumn{2}{c}{\textbf{P2 plays $s_2'$}} \\
+\textbf{P1 opens} & P2's reply & P1's lead & P2's reply & P1's lead \\\hline
+C & B & $-1.71$ & B & $-1.71$ \\
+R & B & $-1.15$ & B & $-1.15$ \\
+B & C & $\boxed{+0.83}$ & C & $\boxed{+0.83}$ \\
+P & C & $-4.12$ & \textbf{P} & $-0.93$ \\
+\end{tabular}
+\caption{The first four entries of two strategies for P2 (the remaining 16 entries, P2's second pick, are the same and optimal). P1's lead is after the last two picks are played optimally (Table~\ref{tab:reply}). Against either strategy, P1's best opening is B (boxed).}\label{tab:twone}
+\end{table}
+
+\begin{itemize}
+\item \emph{Both $(s_1^*,s_2^*)$ and $(s_1^*,s_2')$ are NE.} Against either strategy, P1's best opening is B, worth $0.83$. Against $s_2'$, opening P now gives P1 $-0.93$ instead of $-4.12$, but that is still less than $0.83$, so P1 still does not want to open P. P2 cannot gain either, since $s_1^*$ answers every P2 move optimally.
+\item \emph{They have the same play and payoffs.} Both play $B\to C\to R\to B$ and give $(0.83,-0.83)$. The entry in which they differ is never used.
+\item \emph{They are different equilibria}, because they are different pairs of rulebooks.
+\item \emph{Only the first is subgame perfect.} The entry ``if P1 opens P, take P'' is not a best move at its node. If P1 really did open P, then P2 would rather reply C (lead $-4.12$) than P (lead $-0.93$). So $s_2'$ contains a plan that P2 would not actually carry out. We call such a plan \emph{not credible}.
+\end{itemize}
+Now let P2 randomize at this one node: after a Port opening, reply P with probability $p$ and C otherwise. Opening P then gives P1 an expected lead of $p(-0.93)+(1-p)(-4.12)\le-0.93<0.83$, so P1 still opens B. Hence this profile is an NE for \emph{every} $p\in[0,1]$, and each value of $p$ gives a different NE. This one node alone already gives \emph{infinitely many} Nash equilibria.
+
+\paragraph{Where the freedom comes from.} The example is one case of a general pattern. The NE test only asks whether a player gains by switching strategies, and changing an entry at a node that is never reached changes nobody's payoff. So an entry at an unreached node does not have to be optimal. It only has to leave the opponent with no reason to go there. On the path itself every mover has one strictly best move (there are no ties), so no NE ever randomizes on the path. Off the path, there is freedom of two kinds.
 \begin{enumerate}
-\item \emph{Ties off the path.} At four nodes that are never reached in equilibrium, the mover is exactly indifferent (integer pips make exact ties possible). After $BB$ and $BP$, P2 is indifferent between C and R. After $PBB$, P1 is indifferent between C and R. After an opening $P$, P2 is indifferent between C and B. Any randomization at these nodes is part of an NE.
-\item \emph{Plans that are not credible.} A move in a plan is \emph{credible} if the player would actually make it if that node were reached. Off the path, an NE plan can contain moves that are not credible. For example, a Port opening is very bad for P1: $-4.12$ against optimal play. So P2's plan can say ``after a Port opening, play a weak reply'' (or a random one). This weak reply helps P1, but even so, opening P is still worse for P1 than opening B: even P2's worst reply leaves P1 at only $-0.93$ (Table~\ref{tab:reply}), below $0.83$. P1 has no reason to deviate, so the pair is still an NE. But the plan is not credible: if P1 really did open P, P2 would not play the weak reply. P2 would play the optimal reply instead.
+\item \emph{Ties off the path.} At four nodes that are never reached in equilibrium, the mover is exactly indifferent (integer pips make exact ties possible). After $BB$ and $BP$, P2 is indifferent between C and R. After $PBB$, P1 is indifferent between C and R. After an opening $P$, P2 is indifferent between C and B. Any randomization at these nodes is part of an NE, and these entries are still credible.
+\item \emph{Plans that are not credible.} As in Table~\ref{tab:twone}, an entry off the path may be a move the player would not actually make. Such an entry is allowed in an NE as long as the opponent still has no reason to deviate. Even P2's worst reply to a Port opening leaves P1 at only $-0.93$ (Table~\ref{tab:reply}), below $0.83$, so \emph{any} reply or mixture of replies to P works.
 \end{enumerate}
-Both kinds of freedom allow any amount of randomization, so there are \emph{infinitely many} Nash equilibria, most of them mixed. Theorem~\ref{thm:minimax} and our outcome test sum them up: all of them produce the draft $B\to C\to R\to B$ and the payoffs $(0.83,-0.83)$.
+Theorem~\ref{thm:minimax} and our outcome test sum up all of these equilibria: every one produces the draft $B\to C\to R\to B$ and the payoffs $(0.83,-0.83)$.
 
 \section{Which Equilibrium Is Most Beneficial?}\label{sec:best}
 In a non-zero-sum game, equilibria can differ in total welfare, and players may prefer different ones. In our zero-sum game \textbf{no equilibrium is better for either player than any other}: every one gives exactly $(0.83,-0.83)$. The total is always 0, so asking which equilibrium is ``best for both players'' has no payoff answer. Interchangeability (Theorem~\ref{thm:minimax}(iii)) also removes the coordination problem: each player can pick any equilibrium strategy independently and still reach an equilibrium.
 
-We therefore select by \emph{credibility}. In most of the infinitely many NE, some player's plan contains a move they would not actually make if that node were reached, like the weak reply to a Port opening above. The \textbf{subgame-perfect equilibrium} (Result~\ref{prop:spe}) rules these out~\cite{selten}. It asks for an optimal move at every node, reached or not, so its plan stays optimal even after an opponent's mistake. A player who follows the SPE strategy never does worse than $0.83$ (P1) or $-0.83$ (P2), and gains whenever the opponent errs. The four off-path ties mean the SPE strategy is not literally unique, but all its versions are equivalent and play the same draft. This is the equilibrium we recommend: \textbf{open on the best Balanced spot; as P2, split City then Road.}
-
-\paragraph{Fairness of the snake order.} The equilibrium favors P1. The snake order is designed to offset this by giving P2 two picks in a row. If the order were alternating (P1, P2, P1, P2), the value would be $1.15$ (draft $B\to R\to B\to B$), compared with $0.83$ under the snake. So the snake order removes about 27\% of P1's advantage, but not all of it. We solved the alternating game by the same backward induction, with only the order of movers changed.
+We therefore select by \emph{credibility}. In most of the infinitely many NE, some player's strategy contains an entry they would not actually carry out if that node were reached, like the reply P to a Port opening in $s_2'$. The \textbf{subgame-perfect equilibrium} (Result~\ref{prop:spe}) rules these out~\cite{selten}. Its strategies make an optimal move at every node, reached or not, so they stay optimal even after an opponent's mistake. Against $s_2'$, a P1 who opened P would get $-0.93$; against $s_2^*$, only $-4.12$. More generally, a player who follows the SPE strategy never does worse than $0.83$ (P1) or $-0.83$ (P2), and gains whenever the opponent errs. The four off-path ties mean the SPE strategy is not literally unique, but all its versions are equivalent and play the same draft. This is the equilibrium we recommend: \textbf{open on the best Balanced spot; as P2, split City then Road.}
 
 \section{Robustness}\label{sec:robust}
-\paragraph{Categories versus individual spots.} Choosing among four categories is a simplification. We therefore also solved the \emph{exact} game in which each move picks a specific vertex. P1 picks one vertex, P2 picks two vertices in a row (a joint choice), and P1 answers with the best remaining vertex. The exact game has the same value, $0.83$, and the same four spots. Over the 48 parameter settings we checked, the two games agree whenever the scarcity weights are on (24 of 24) and whenever $\sigma\le1$. All 7 disagreements have scarcity weights off and $\sigma\ge2$.
+\paragraph{Categories versus individual spots.} Choosing among four categories is a simplification. We therefore also solved the \emph{exact} game in which each move picks a specific vertex. P1 picks one vertex, P2 picks two vertices in a row (a joint choice), and P1 answers with the best remaining vertex. At the baseline the exact game has the same value, $0.83$, and the same four spots. We repeated this check at 24 parameter settings ($\delta\in\{0,1,2,3\}$, $\sigma\in\{0,0.5,1\}$, scarcity weights on and off), and the two games have the same value at all 24.
 
-\paragraph{Parameters.} We re-solved the draft on a grid of 442 settings: $\delta\in[0,3]$, $\sigma\in[0,4]$ (in steps of $0.25$), with scarcity weights on and off (Figure~\ref{fig:sens}).
+\paragraph{Parameters.} We re-solved the draft on a grid of 130 settings: $\delta\in[0,3]$ and $\sigma\in[0,1]$, in steps of $0.25$, with scarcity weights on and off (Figure~\ref{fig:sens}). The grid stops at $\sigma=1$ because $\sigma$ is the share of income a player trades, which cannot exceed 1.
 \begin{itemize}
-\item With scarcity weights on, the draft is $B\to C\to R\to B$ for \textbf{every} $\delta\in[0,3]$ and \textbf{every} $\sigma\le1$, that is, for every port valuation up to the ``trade everything'' bound. The equilibrium outcome is unique at 92\% of these settings.
-\item Ports enter the equilibrium only when $\sigma\ge1.25$ (for $\delta\le0.25$). The threshold rises to $\sigma\ge1.75$ at the baseline $\delta=1$ and to $\sigma\ge2.25$ for every $\delta\ge1.5$. A port would have to be worth more than its entire trading benefit, which no amount of trading can deliver.
-\item Without scarcity weights, all resources count equally and P1 opens on \textbf{City} instead ($C\to B\to B\to R$ in most settings with $\sigma\le1$). The weights matter because the Balanced spot $v_{33}$ is rich in the scarce resources ore and wool.
-\item P1 is ahead in 83\% of all settings. The snake order is never worse for P2 than alternating order. It is strictly better in 47\% of settings (62\% when $\sigma\le1$), and in the rest the two orders give the same value.
+\item With scarcity weights on, the draft is $B\to C\to R\to B$ at \textbf{every} one of the 65 settings, that is, for every $\delta\in[0,3]$ and every port valuation up to the ``trade everything'' bound. No equilibrium hand ever includes a port, so $\sigma$ does not change the value at all. The equilibrium outcome is unique at 92\% of these settings, and P1 is ahead at all of them, by between $0.83$ and $1.44$.
+\item Without scarcity weights, all resources count equally and P1 opens on \textbf{City} instead ($C\to B\to B\to R$ at 60 of the 65 settings and $C\to B\to R\to B$ at the other 5). The weights matter because the Balanced spot $v_{33}$ is rich in the scarce resources ore and wool.
 \end{itemize}
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=0.98\textwidth]{sensitivity.png}
-\caption{Robustness with scarcity weights on; the star marks the baseline. Left: the number of port settlements in the equilibrium draft. Below the teal line the draft is always $B\to C\to R\to B$. Right: the value of the game to P1.}\label{fig:sens}
+\includegraphics[width=\textwidth]{sensitivity.png}
+\caption{Robustness over the diversity bonus $\delta$ and the traded share $\sigma\le1$. Each cell is the value of the game to P1 (P1's lead in equilibrium); the star marks the baseline. Left: our model, in which the draft is $B\to C\to R\to B$ in every cell. Right: the same game with scarcity weights turned off.}\label{fig:sens}
 \end{figure}
 
 \section{Discussion and Limitations}\label{sec:disc}
-Our value function counts income, not victory points. It ignores the robber, development cards, and the races for the longest road and the largest army. A real player may also value wood and brick beyond their pips, because they build the roads and settlements needed to expand early. Our payoff also assumes that a player's chance of winning depends only on their \emph{lead}. If, for example, ore helped a player win more than its income suggests, the chance of winning would depend on the mix of resources and not only on the lead. Port values are an upper bound ($\sigma=1$), and ports still lose, so that conclusion is conservative. On random boards the answer would change, but the method (backward induction, the maximin table, the outcome test) carries over.
+Our value function counts income, not victory points. It ignores the robber, development cards, and the races for the longest road and the largest army. A real player may also value wood and brick beyond their pips, because they build the roads and settlements needed to expand early. Our payoff also assumes that a player's chance of winning depends only on their \emph{lead}. If, for example, ore helped a player win more than its income suggests, the chance of winning would depend on the mix of resources and not only on the lead. Port values are an upper bound ($\sigma=1$), and ports still lose, so that conclusion is conservative. On random boards the answer would change, but the method (the recursive backward-induction solver, the maximin table, the outcome test) carries over.
 
 A non-zero-sum version (for example, payoff = own income) could have several equilibria with different payoffs, and the players would then have to agree on which one to play. Real two-player \emph{Catan} has no such problem: a move that raises both players' income equally does not change either player's chance of winning.
 
 \section{Conclusion}
-As a two-player zero-sum game on the beginner board, the \emph{Catan} opening has a unique equilibrium outcome: \textbf{P1 takes the best Balanced spot, P2 answers with City then Road, and P1 finishes with another Balanced spot}, ahead by $0.83$ cards per 36 rolls. There are infinitely many Nash equilibria, but by the minimax theorem they are payoff-equivalent and interchangeable, so the most beneficial one is the credible one: the subgame-perfect equilibrium. Valued by what they actually save in trades, ports are not worth opening on. The snake order reduces the first mover's advantage by about a quarter.
+As a two-player zero-sum game on the beginner board, the \emph{Catan} opening has a unique equilibrium outcome: \textbf{P1 takes the best Balanced spot, P2 answers with City then Road, and P1 finishes with another Balanced spot}, ahead by $0.83$ cards per 36 rolls. Because a strategy is a complete plan, including moves that are never played, there are infinitely many Nash equilibria. By the minimax theorem they are payoff-equivalent and interchangeable, so the most beneficial one is the credible one: the subgame-perfect equilibrium. Valued by what they actually save in trades, ports are not worth opening on.
 
 \paragraph{Code and data.} All code, data and figures are at \url{https://github.com/JadonJZhu/catan-opening-game-theory}. One script (\texttt{analysis/run\_all.py}) reproduces every number, table and figure in this paper. An interactive web app at \url{https://jadonjzhu.github.io/catan-opening-game-theory/webapp/} lets the reader change $\delta$, $\sigma$ and the scarcity weights and re-solve the draft.
 

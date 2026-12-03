@@ -32,6 +32,7 @@ P1C, P2C = "#d62828", "#1d3557"
 
 DELTAS = [round(x, 2) for x in np.arange(0, 3.01, 0.25)]
 SIGMAS = [round(x, 2) for x in np.arange(0, 4.01, 0.25)]
+SIGMA_MAX = 1.0   # the paper and its robustness figure use sigma <= 1 only
 VERTEX_CHECK = {"delta": [0.0, 1.0, 2.0, 3.0], "sigma": [0.0, 0.5, 1.0, 2.0, 3.0, 4.0]}
 
 
@@ -118,32 +119,23 @@ def main():
 
 
 def summarize(grid):
+    """Robustness summary. The paper reports only sigma <= 1 (sigma = share of income traded)."""
+    grid = [g for g in grid if g["sigma"] <= SIGMA_MAX + 1e-9]
     on = [g for g in grid if g["scarcity"]]
     off = [g for g in grid if not g["scarcity"]]
-    conv = [g for g in on if g["sigma"] <= 1]
     checked = [g for g in grid if "vertex_value" in g]
-
-    def first_sigma_with_port(rows):
-        out = {}
-        for d in DELTAS:
-            ss = [g["sigma"] for g in rows if g["delta"] == d and g["ports_in_spe"] > 0]
-            out[str(d)] = min(ss) if ss else None
-        return out
-
     return {
+        "sigma_max": SIGMA_MAX,
         "n_settings": len(grid),
-        "baseline_path_share_conversion_range": round(sum(g["path"] == "BCRB" for g in conv) / len(conv), 3),
+        "baseline_path_share_scarcity_on": round(sum(g["path"] == "BCRB" for g in on) / len(on), 3),
         "paths_scarcity_on": dict(Counter(g["path"] for g in on).most_common()),
         "paths_scarcity_off": dict(Counter(g["path"] for g in off).most_common()),
-        "first_move_scarcity_on": dict(Counter(g["path"][0] for g in on)),
-        "first_move_scarcity_off": dict(Counter(g["path"][0] for g in off)),
-        "first_move_off_conversion_range": dict(Counter(g["path"][0] for g in off if g["sigma"] <= 1)),
-        "port_threshold_sigma": first_sigma_with_port(on),
-        "value_range": [min(g["value"] for g in grid), max(g["value"] for g in grid)],
+        "ports_in_spe_total": sum(g["ports_in_spe"] for g in grid),
+        "value_range_scarcity_on": [min(g["value"] for g in on), max(g["value"] for g in on)],
+        "value_range_scarcity_off": [min(g["value"] for g in off), max(g["value"] for g in off)],
         "p1_ahead_share": round(sum(g["value"] > 1e-9 for g in grid) / len(grid), 3),
-        "snake_helps_p2_share": round(sum(g["value"] < g["alt_value"] - 1e-9 for g in grid) / len(grid), 3),
-        "unique_ne_outcome_share": round(sum(g["n_ne_outcomes"] == 1 for g in grid) / len(grid), 3),
-        "unique_ne_outcome_share_conversion_range": round(sum(g["n_ne_outcomes"] == 1 for g in conv) / len(conv), 3),
+        "p1_ahead_share_scarcity_on": round(sum(g["value"] > 1e-9 for g in on) / len(on), 3),
+        "unique_ne_outcome_share_scarcity_on": round(sum(g["n_ne_outcomes"] == 1 for g in on) / len(on), 3),
         "vertex_checks": len(checked),
         "vertex_matches": sum(abs(g["vertex_value"] - g["value"]) < 1e-3 for g in checked),
         "vertex_max_abs_gap": max(round(abs(g["vertex_value"] - g["value"]), 3) for g in checked),
@@ -216,28 +208,38 @@ def figures(m, nodes, spe, grid):
                  fontsize=10)
     fig.savefig(FIG / "sequential_board.png", dpi=200, bbox_inches="tight"); plt.close(fig)
 
-    # 3. game tree: P1's opening, P2's first reply, values after optimal play
-    fig, ax = plt.subplots(figsize=(10, 4.2)); ax.axis("off")
-    ax.text(0.5, 0.95, "P1", ha="center", fontsize=11, weight="bold", bbox=dict(boxstyle="circle", fc="#fde2e2"))
-    xs = np.linspace(0.12, 0.88, 4)
+    # 3. game tree: P1's opening, P2's first reply, values after optimal play (= Table 2)
+    fig, ax = plt.subplots(figsize=(13, 5.2)); ax.axis("off")
+    ax.set_xlim(-0.16, 1.0); ax.set_ylim(0.08, 1.0)
     root = nodes[""]
+    ax.text(0.5, 0.93, "P1", ha="center", va="center", fontsize=14, weight="bold",
+            bbox=dict(boxstyle="circle", fc="#fde2e2", ec=P1C))
+    ax.text(0.54, 0.93, f"value {root['value']:+.2f}", va="center", fontsize=11, weight="bold", color=P1C)
+    xs = np.linspace(0.1, 0.9, 4)
     for c, x in zip(CATS, xs):
         if c not in root["children"]:
             continue
         on = c == spe["path"][0]
-        ax.plot([0.5, x], [0.92, 0.62], color=P1C if on else "#999", lw=2.5 if on else 1)
-        ax.text((0.5 + x) / 2 - .02, 0.79, c, fontsize=10, weight="bold")
-        ax.text(x, 0.57, "P2", ha="center", fontsize=9, bbox=dict(boxstyle="circle", fc="#dde6f5"))
-        ax.text(x, 0.47, f"{root['children'][c]:+.2f}", ha="center", fontsize=10, weight="bold" if on else "normal")
+        ax.plot([0.5, x], [0.89, 0.66], color=P1C if on else "#aaa", lw=3 if on else 1.2, zorder=0)
+        ax.text((0.5 + x) / 2 + (-.03 if x < .5 else .012), 0.79, c, fontsize=13, weight="bold",
+                color=CAT_COLORS[c])
+        ax.text(x, 0.62, "P2", ha="center", va="center", fontsize=11,
+                bbox=dict(boxstyle="circle", fc="#dde6f5", ec=P2C))
+        ax.text(x + .035, 0.62, f"{root['children'][c]:+.2f}", va="center", fontsize=12,
+                weight="bold" if on else "normal")
         node = nodes[c]
         sub = np.linspace(x - .09, x + .09, len(node["children"]))
         for (c2, u2), x2 in zip(node["children"].items(), sub):
             on2 = c2 in node["best"]
-            ax.plot([x, x2], [0.43, 0.25], color=P2C if on2 else "#bbb", lw=2 if on2 else .8)
-            ax.text(x2, 0.21, c2, ha="center", fontsize=8, weight="bold")
-            ax.text(x2, 0.15, f"{u2:+.2f}", ha="center", va="top", fontsize=7)
-    ax.text(0.5, 0.0, "Numbers = P1's lead V(P1) − V(P2) after both players play the remaining moves optimally. "
-            "P1 maximizes, P2 minimizes; thick lines = optimal moves.", ha="center", fontsize=8, style="italic")
+            ax.plot([x, x2], [0.58, 0.34], color=P2C if on2 else "#bbb", lw=2.5 if on2 else 1, zorder=0)
+            ax.text(x2, 0.29, c2, ha="center", fontsize=11, weight="bold", color=CAT_COLORS[c2])
+            ax.text(x2, 0.25, f"{u2:+.2f}", ha="center", va="top", fontsize=10,
+                    weight="bold" if on2 else "normal")
+    for y, lab in [(0.93, "P1 opens\n(maximizes)"), (0.62, "P2 replies\n(minimizes)"),
+                   (0.25, "P1's lead\n(= Table 2)")]:
+        ax.text(-0.155, y, lab, va="center", fontsize=10.5, color="#444")
+    ax.text(0.42, 0.11, "Numbers = P1's lead V(P1) − V(P2) with the remaining picks played optimally. "
+            "Thick lines = optimal moves.", ha="center", fontsize=10, style="italic")
     fig.savefig(FIG / "sequential_tree.png", dpi=200, bbox_inches="tight"); plt.close(fig)
 
     # 4. value breakdown of the best spot in each category
@@ -258,29 +260,31 @@ def figures(m, nodes, spe, grid):
     ax.set_ylim(0, bottoms.max() * 1.12)
     fig.tight_layout(); fig.savefig(FIG / "value_breakdown.png", dpi=200); plt.close(fig)
 
-    # 5. robustness over (delta, sigma), scarcity on
-    on = [g for g in grid if g["scarcity"]]
-    P = np.zeros((len(SIGMAS), len(DELTAS))); Vv = np.zeros_like(P); Same = np.zeros_like(P)
-    for g in on:
-        i, j = SIGMAS.index(g["sigma"]), DELTAS.index(g["delta"])
-        P[i, j] = g["ports_in_spe"]; Vv[i, j] = g["value"]; Same[i, j] = g["path"] == "BCRB"
-    ext = [DELTAS[0] - .125, DELTAS[-1] + .125, SIGMAS[0] - .125, SIGMAS[-1] + .125]
-    fig, axs = plt.subplots(1, 2, figsize=(10, 4))
-    cmap = plt.get_cmap("Purples", int(P.max()) + 1)
-    im = axs[0].imshow(P, origin="lower", aspect="auto", cmap=cmap, extent=ext, vmin=-.5, vmax=P.max() + .5)
-    fig.colorbar(im, ax=axs[0], ticks=range(int(P.max()) + 1), label="port settlements in the equilibrium")
-    axs[0].contour(DELTAS, SIGMAS, Same, levels=[0.5], colors="#17a398", linewidths=2)
-    axs[0].set_title("Port settlements in the equilibrium\n(below the teal line the draft is always B→C→R→B)", fontsize=9.5)
-    im2 = axs[1].imshow(Vv, origin="lower", aspect="auto", cmap="RdBu", extent=ext,
-                        vmin=-abs(Vv).max(), vmax=abs(Vv).max())
-    fig.colorbar(im2, ax=axs[1], label="P1's lead in equilibrium (pips)")
-    axs[1].set_title("Value of the game to P1", fontsize=10)
-    for a in axs:
-        a.axhline(1.0, color="black", ls="--", lw=1)
-        a.text(DELTAS[-1], 1.05, "σ = 1: every card traded", ha="right", va="bottom", fontsize=7.5)
-        a.plot(DEFAULT.delta, DEFAULT.sigma, "*", color="gold", mec="black", ms=13)
-        a.set_xlabel("δ (diversity bonus)"); a.set_ylabel("σ (port weight)")
-    fig.tight_layout(); fig.savefig(FIG / "sensitivity.png", dpi=200); plt.close(fig)
+    # 5. robustness over (delta, sigma <= 1): value of the game, one panel per weighting
+    sig = [x for x in SIGMAS if x <= SIGMA_MAX + 1e-9]
+    fig, axs = plt.subplots(1, 2, figsize=(13, 3.6))
+    lim = max(abs(g["value"]) for g in grid if g["sigma"] in sig)
+    for a, sc in zip(axs, (True, False)):
+        rows = [g for g in grid if g["scarcity"] == sc and g["sigma"] in sig]
+        Vv = np.zeros((len(sig), len(DELTAS)))
+        for g in rows:
+            Vv[sig.index(g["sigma"]), DELTAS.index(g["delta"])] = g["value"]
+        ext = [DELTAS[0] - .125, DELTAS[-1] + .125, sig[0] - .125, sig[-1] + .125]
+        im = a.imshow(Vv, origin="lower", aspect="auto", cmap="RdBu", extent=ext, vmin=-lim, vmax=lim)
+        for g in rows:
+            a.text(g["delta"], g["sigma"], f"{g['value']:.2f}", ha="center", va="center", fontsize=6.5,
+                   color="white" if abs(g["value"]) > 0.7 * lim else "black")
+        paths = Counter(g["path"] for g in rows)
+        desc = ("draft " + "→".join(next(iter(paths))) + " in every cell") if len(paths) == 1 else \
+            "drafts: " + ", ".join("→".join(p) + f" ({n} cells)" for p, n in paths.most_common())
+        a.set_title(("Scarcity weights on (our model)" if sc else "Scarcity weights off") + "\n" + desc,
+                    fontsize=9.5)
+        a.set_xlabel("δ (diversity bonus)"); a.set_ylabel("σ (share of income traded)")
+        a.set_yticks(sig)
+        if sc:
+            a.plot(DEFAULT.delta, DEFAULT.sigma, "*", color="gold", mec="black", ms=13)
+    fig.colorbar(im, ax=list(axs), label="P1's lead in equilibrium (pips)", shrink=0.9)
+    fig.savefig(FIG / "sensitivity.png", dpi=200, bbox_inches="tight"); plt.close(fig)
 
 
 def tex_tables(m, res):
@@ -298,7 +302,8 @@ def tex_tables(m, res):
     out.append("\\bottomrule\\end{tabular}}\n")
     # reply matrix: rows P1 opening, cols P2 first reply
     rm = res["reply_matrix"]
-    out.append("\\newcommand{\\replytable}{%\n\\begin{tabular}{c|cccc|c}\n & " +
+    out.append("\\newcommand{\\replytable}{%\n\\begin{tabular}{cc|cccc|c}\n"
+               " & & \\multicolumn{4}{c|}{\\textbf{P2's first reply}} & \\\\\n & & " +
                " & ".join(f"\\textbf{{{c}}}" for c in CATS) + " & row min\\\\\\hline")
     for a in CATS:
         if a not in rm:
@@ -307,7 +312,8 @@ def tex_tables(m, res):
         cells = [("$\\mathbf{%+.2f}$" % row[c] if abs(row[c] - lo) < 1e-9 else "$%+.2f$" % row[c]) if c in row else "--"
                  for c in CATS]
         best = abs(lo - res["spe"]["value"]) < 1e-9
-        out.append(f"\\textbf{{{a}}} & " + " & ".join(cells) + (" & $\\boxed{%+.2f}$\\\\" % lo if best else " & $%+.2f$\\\\" % lo))
+        lab = "\\multirow{4}{*}{\\shortstack{\\textbf{P1's}\\\\\\textbf{opening}}}" if a == CATS[0] else ""
+        out.append(f"{lab} & \\textbf{{{a}}} & " + " & ".join(cells) + (" & $\\boxed{%+.2f}$\\\\" % lo if best else " & $%+.2f$\\\\" % lo))
     out.append("\\end{tabular}}\n")
     # SPE hands
     out.append("\\newcommand{\\handtable}{%\n\\begin{tabular}{lllrrrr}\n\\toprule\nPlayer & Spots & Production (pips) & Income & Diversity & Port & $V$\\\\\\midrule")
@@ -320,7 +326,8 @@ def tex_tables(m, res):
     # worked example: the last two moves after the SPE's first two moves
     pre = "".join(res["spe"]["path"][:2]); nd = res["nodes"]
     out.append("\\newcommand{\\workedprefix}{" + "\\to ".join(pre) + "}")
-    out.append("\\newcommand{\\workedtable}{%\n\\begin{tabular}{c|cccc|c}\n & " +
+    out.append("\\newcommand{\\workedtable}{%\n\\begin{tabular}{cc|cccc|c}\n"
+               " & & \\multicolumn{4}{c|}{\\textbf{P1's last pick}} & \\\\\n & & " +
                " & ".join(f"\\textbf{{{c}}}" for c in CATS) + " & row max\\\\\\hline")
     for a3 in [c for c in CATS if pre + c in nd]:
         row = {c: nd[pre + a3 + c]["value"] for c in CATS if pre + a3 + c in nd}
@@ -328,7 +335,8 @@ def tex_tables(m, res):
         cells = [("$\\mathbf{%+.2f}$" % row[c] if abs(row[c] - hi) < 1e-9 else "$%+.2f$" % row[c]) if c in row else "--"
                  for c in CATS]
         best = abs(hi - nd[pre]["value"]) < 1e-9
-        out.append(f"\\textbf{{{a3}}} & " + " & ".join(cells) +
+        lab = "\\multirow{4}{*}{\\shortstack{\\textbf{P2's}\\\\\\textbf{3rd pick}}}" if a3 == CATS[0] else ""
+        out.append(f"{lab} & \\textbf{{{a3}}} & " + " & ".join(cells) +
                    (" & $\\boxed{%+.2f}$\\\\" % hi if best else " & $%+.2f$\\\\" % hi))
     out.append("\\end{tabular}}\n")
     (ROOT / "paper" / "tables.tex").write_text("\n".join(out))

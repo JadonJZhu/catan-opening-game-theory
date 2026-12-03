@@ -2486,84 +2486,30 @@
   }
  },
  "sensitivity_summary": {
-  "n_settings": 442,
-  "baseline_path_share_conversion_range": 1.0,
+  "sigma_max": 1.0,
+  "n_settings": 130,
+  "baseline_path_share_scarcity_on": 1.0,
   "paths_scarcity_on": {
-   "BCRB": 100,
-   "BRPP": 27,
-   "BPRP": 18,
-   "BRPB": 16,
-   "BCPP": 12,
-   "PBPB": 11,
-   "BPRC": 8,
-   "BCRP": 6,
-   "BRBB": 6,
-   "BRBR": 4,
-   "BPCR": 3,
-   "BPBC": 3,
-   "PBPR": 3,
-   "BRBP": 3,
-   "BPBP": 1
+   "BCRB": 65
   },
   "paths_scarcity_off": {
-   "CBBR": 114,
-   "RBPP": 28,
-   "RPBP": 13,
-   "PBPR": 9,
-   "CBRB": 9,
-   "BPRP": 8,
-   "PBBR": 6,
-   "CPRR": 6,
-   "CPBB": 5,
-   "BCPP": 4,
-   "BRPP": 4,
-   "RBBP": 3,
-   "CPRP": 3,
-   "BPRC": 2,
-   "RRPP": 2,
-   "RBPB": 2,
-   "CBBP": 1,
-   "PCPB": 1,
-   "BCBP": 1
+   "CBBR": 60,
+   "CBRB": 5
   },
-  "first_move_scarcity_on": {
-   "B": 207,
-   "P": 14
-  },
-  "first_move_scarcity_off": {
-   "C": 138,
-   "P": 16,
-   "B": 19,
-   "R": 48
-  },
-  "first_move_off_conversion_range": {
-   "C": 65
-  },
-  "port_threshold_sigma": {
-   "0.0": 1.25,
-   "0.25": 1.25,
-   "0.5": 1.5,
-   "0.75": 1.5,
-   "1.0": 1.75,
-   "1.25": 2.0,
-   "1.5": 2.25,
-   "1.75": 2.25,
-   "2.0": 2.25,
-   "2.25": 2.25,
-   "2.5": 2.25,
-   "2.75": 2.25,
-   "3.0": 2.25
-  },
-  "value_range": [
-   -1.667,
-   3.0
+  "ports_in_spe_total": 0,
+  "value_range_scarcity_on": [
+   0.833,
+   1.443
   ],
-  "p1_ahead_share": 0.83,
-  "snake_helps_p2_share": 0.471,
-  "unique_ne_outcome_share": 0.636,
-  "unique_ne_outcome_share_conversion_range": 0.923,
-  "vertex_checks": 48,
-  "vertex_matches": 41,
-  "vertex_max_abs_gap": 2.0
+  "value_range_scarcity_off": [
+   -1.0,
+   1.0
+  ],
+  "p1_ahead_share": 0.808,
+  "p1_ahead_share_scarcity_on": 1.0,
+  "unique_ne_outcome_share_scarcity_on": 0.923,
+  "vertex_checks": 24,
+  "vertex_matches": 24,
+  "vertex_max_abs_gap": 0.0
  }
 }
