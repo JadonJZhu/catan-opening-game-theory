@@ -208,7 +208,7 @@ def figures(m, nodes, spe, grid):
                  fontsize=10)
     fig.savefig(FIG / "sequential_board.png", dpi=200, bbox_inches="tight"); plt.close(fig)
 
-    # 3. game tree: P1's opening, P2's first reply, values after optimal play (= Table 2)
+    # 3. game tree: P1's opening, P2's first reply, values after optimal play
     fig, ax = plt.subplots(figsize=(13, 5.2)); ax.axis("off")
     ax.set_xlim(-0.16, 1.0); ax.set_ylim(0.08, 1.0)
     root = nodes[""]
@@ -236,7 +236,7 @@ def figures(m, nodes, spe, grid):
             ax.text(x2, 0.25, f"{u2:+.2f}", ha="center", va="top", fontsize=10,
                     weight="bold" if on2 else "normal")
     for y, lab in [(0.93, "P1 opens\n(maximizes)"), (0.62, "P2 replies\n(minimizes)"),
-                   (0.25, "P1's lead\n(= Table 2)")]:
+                   (0.25, "P1's lead after\n2 picks")]:
         ax.text(-0.155, y, lab, va="center", fontsize=10.5, color="#444")
     ax.text(0.42, 0.11, "Numbers = P1's lead V(P1) − V(P2) with the remaining picks played optimally. "
             "Thick lines = optimal moves.", ha="center", fontsize=10, style="italic")

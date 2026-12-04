@@ -110,15 +110,17 @@ Calling $\mathrm{solve}$ on the empty history visits all 85 decision nodes and a
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\textwidth]{sequential_tree.png}
-\caption{Top of the game tree, with the value $\mathrm{solve}(h)$ at each node (P1's lead under optimal play). The bottom row is $\mathrm{solve}$ of each two-pick history, which is Table~\ref{tab:reply}. Each P2 node takes the smallest value below it, and P1 takes the largest of those.}\label{fig:tree}
+\caption{Top of the game tree, with the value $\mathrm{solve}(h)$ at each node (P1's lead under optimal play). The bottom row is $\mathrm{solve}$ of each two-pick history (Table~\ref{tab:worked} works out the one under $B\to C$). Each P2 node takes the smallest value below it, and P1 takes the largest of those.}\label{fig:tree}
 \end{figure}
 
-Figure~\ref{fig:tree} and Table~\ref{tab:reply} show the top two levels of this computation. Each cell of the table is the value of one two-pick history. For example, the cell in row B, column C is $\mathrm{solve}(BC)=0.83$, which the solver obtains from the 16 end positions that follow $BC$. Appendix~\ref{app:work} works out this cell by hand (Table~\ref{tab:worked}). P2 chooses the reply that is worst for P1, so each row minimum is the value after that opening. P1 then opens with the row whose minimum is largest. This is a \emph{maximin} choice that can be checked by hand.
+Figure~\ref{fig:tree} shows the top two levels of this computation. Each number in its bottom row is the value of one two-pick history, and the solver obtains it from the 16 end positions below that history. Table~\ref{tab:worked} shows one of them in full: the history $\workedprefix$, in which P1 opened B and P2 replied C. P2 then makes the third pick (row) and P1 the last pick (column). Each cell is P1's final lead $V(S_1)-V(S_2)$ for the resulting hands.
 
 \begin{table}[htbp]\centering\small
-\replytable
-\caption{P1's lead (cards per 36 rolls) after P1's opening (row) and P2's first reply (column), with the last two moves played optimally. Bold: P2's best reply in each row. Boxed: P1's maximin opening.}\label{tab:reply}
+\workedtable
+\caption{After $\workedprefix$: P1's lead (cards per 36 rolls) for each third pick by P2 (row) and last pick by P1 (column). Bold: P1's best last pick in each row. Boxed: P2's best third pick.}\label{tab:worked}
 \end{table}
+
+We solve this table from the end. In each row, P1 moves last and takes the largest entry (bold), the row maximum. P2 moves before that and knows how P1 will answer, so P2 picks the row with the \emph{smallest} maximum. That is row R, with value $0.83$, so $\mathrm{solve}(BC)=0.83$: the value under the $B\to C$ branch in Figure~\ref{fig:tree}. The solver repeats these two steps for every two-pick history. One level up, each P2 node in Figure~\ref{fig:tree} takes the smallest value below it, and P1 opens with the branch whose value is largest, which is B. This is a \emph{maximin} choice that can be checked by hand. Appendix~\ref{app:work} lists all 16 two-pick values (Table~\ref{tab:reply}) and computes the hand values of Table~\ref{tab:hands}.
 
 \begin{result}\label{prop:spe}
 Backward induction gives the subgame-perfect equilibrium (SPE). Its play is $B\to C\to R\to B$. P1 first takes the best spot on the board, $v_{33}$ (wood~3, ore~8, wool~5). P2 then takes the best City spot $v_{42}$, followed by the Road spot $v_{13}$. Finally, P1 takes the brick/ore spot $v_3$. P1 leads by $u_1^*=0.83$ cards per 36 rolls (Table~\ref{tab:hands}, Figure~\ref{fig:spe}).
@@ -160,7 +162,7 @@ R & B & $-1.15$ & B & $-1.15$ \\
 B & C & $\boxed{+0.83}$ & C & $\boxed{+0.83}$ \\
 P & C & $-4.12$ & \textbf{P} & $-0.93$ \\
 \end{tabular}
-\caption{The first four entries of two strategies for P2 (the remaining 16 entries, P2's second pick, are the same and optimal). P1's lead is after the last two picks are played optimally (Table~\ref{tab:reply}). Against either strategy, P1's best opening is B (boxed).}\label{tab:twone}
+\caption{The first four entries of two strategies for P2 (the remaining 16 entries, P2's second pick, are the same and optimal). P1's lead is after the last two picks are played optimally (Figure~\ref{fig:tree}). Against either strategy, P1's best opening is B (boxed).}\label{tab:twone}
 \end{table}
 
 \begin{itemize}
@@ -174,7 +176,7 @@ Now let P2 randomize at this one node: after a Port opening, reply P with probab
 \paragraph{Where the freedom comes from.} The example is one case of a general pattern. The NE test only asks whether a player gains by switching strategies, and changing an entry at a node that is never reached changes nobody's payoff. So an entry at an unreached node does not have to be optimal. It only has to leave the opponent with no reason to go there. On the path itself every mover has one strictly best move (there are no ties), so no NE ever randomizes on the path. Off the path, there is freedom of two kinds.
 \begin{enumerate}
 \item \emph{Ties off the path.} At four nodes that are never reached in equilibrium, the mover is exactly indifferent (integer pips make exact ties possible). After $BB$ and $BP$, P2 is indifferent between C and R. After $PBB$, P1 is indifferent between C and R. After an opening $P$, P2 is indifferent between C and B. Any randomization at these nodes is part of an NE, and these entries are still credible.
-\item \emph{Plans that are not credible.} As in Table~\ref{tab:twone}, an entry off the path may be a move the player would not actually make. Such an entry is allowed in an NE as long as the opponent still has no reason to deviate. Even P2's worst reply to a Port opening leaves P1 at only $-0.93$ (Table~\ref{tab:reply}), below $0.83$, so \emph{any} reply or mixture of replies to P works.
+\item \emph{Plans that are not credible.} As in Table~\ref{tab:twone}, an entry off the path may be a move the player would not actually make. Such an entry is allowed in an NE as long as the opponent still has no reason to deviate. Even P2's worst reply to a Port opening leaves P1 at only $-0.93$ (Figure~\ref{fig:tree}), below $0.83$, so \emph{any} reply or mixture of replies to P works.
 \end{enumerate}
 Theorem~\ref{thm:minimax} and our outcome test sum up all of these equilibria: every one produces the draft $B\to C\to R\to B$ and the payoffs $(0.83,-0.83)$.
 
@@ -231,12 +233,10 @@ P1 produces all 5 resources, so the diversity term is $\delta\cdot5=5$. Neither 
 \]
 plus 5 for diversity and $0$ for ports, so $V(S_2)\approx25.60$ and $u_1\approx0.83$.
 
-\paragraph{One branch of backward induction.} We compute the cell ``P1 opens B, P2 replies C'' of Table~\ref{tab:reply}. After $\workedprefix$, P2 moves (third pick) and then P1 moves (last pick). Table~\ref{tab:worked} lists P1's final lead for each pair of choices. Each lead is $V(S_1)-V(S_2)$ for the resulting hands, computed as above.
+\paragraph{All first two picks.} Table~\ref{tab:reply} lists the value of every two-pick history, the bottom row of Figure~\ref{fig:tree}. Each cell is computed exactly as in Table~\ref{tab:worked}, which gives the B/C cell. P2 chooses the reply that is worst for P1, so each row minimum is the value after that opening. P1 then opens with the row whose minimum is largest.
 \begin{table}[h]\centering\small
-\workedtable
-\caption{After $\workedprefix$: P1's lead for each third pick by P2 (row) and last pick by P1 (column). Bold: P1's best last pick. Boxed: P2's best third pick.}\label{tab:worked}
+\replytable
+\caption{P1's lead (cards per 36 rolls) after P1's opening (row) and P2's first reply (column), with the last two picks played optimally. Bold: P2's best reply in each row. Boxed: P1's maximin opening.}\label{tab:reply}
 \end{table}
-
-\noindent We solve it from the end. In each row, P1 makes the last move and takes the largest entry (bold), which is the row maximum. P2 moves before that and knows how P1 will answer, so P2 picks the row with the \emph{smallest} maximum. That is row R, with value $0.83$. This is the B/C cell of Table~\ref{tab:reply}. The other cells come from the same two steps, and the root then follows from the row minima of Table~\ref{tab:reply}.
 
 \end{document}
