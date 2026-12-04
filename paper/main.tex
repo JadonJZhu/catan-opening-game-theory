@@ -80,7 +80,7 @@ In a sequential game, several different objects can all be drawn as trees: the g
 \emph{If P1 opens C, take B. If P1 opens R, take B. If P1 opens B, take C. If P1 opens P, take C.}
 \end{center}
 and continue with 16 entries for P2's second pick. A strategy is a table, not a path. In any one game only one of these four entries is used. A \emph{mixed} strategy may also randomize, for example ``if P1 opens P, flip a coin between C and P.''
-\item[A strategy profile] is one strategy for each player. Together, the two playbooks decide the play and therefore the payoffs.
+\item[A strategy profile] is a \emph{pair of strategies}, one for P1 and one for P2. Together, the two playbooks decide the play and therefore the payoffs.
 \item[A Nash equilibrium (NE)] is a strategy profile in which neither player can raise their own payoff by switching to a different strategy while the other player's strategy stays fixed. An NE is a \emph{pair of playbooks}, not a play. Two different NE can produce the same play if their playbooks differ only in entries that are never used.
 \item[A subgame-perfect equilibrium (SPE)]~\cite{selten} is a strategy profile in which every entry of each playbook is a best move at its node, given the rest of the profile, \emph{whether or not that node is reached}. Formally, it is an NE in every \emph{subgame} (the rest of the game from any node on). Every SPE is an NE, but not conversely. The NE test only compares payoffs, and an entry that is never used cannot change a payoff, so an NE may contain entries that are not best moves. Section~\ref{sec:ne} gives a concrete example.
 \end{description}
