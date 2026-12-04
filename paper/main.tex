@@ -68,7 +68,7 @@ u_1 = V(S_1)-V(S_2), \qquad u_2=-u_1 .
 
 \paragraph{Why categories?} We could instead let each move pick a specific vertex. We use categories for two reasons. First, they make strategies easy to interpret. A plan like ``split City then Road'' or ``take two Balanced spots'' says \emph{why} a spot is chosen, which a list of vertex numbers does not. Second, they make our analyses more computationally feasible. Finding every Nash equilibrium outcome and re-solving the draft across many parameter settings would be much larger tasks over individual vertices. We solve the exact vertex game only for a limited range of parameters, as a check. Section~\ref{sec:robust} shows that it gives the same answer there.
 
-\paragraph{The game.} Four moves in the order P1, P2, P2, P1, each choosing a category with at least one legal vertex left. Both players see every earlier move, so this is a finite game with perfect information. It has 85 decision nodes and 254 end positions.
+\paragraph{The game.} Four moves in the order P1, P2, P2, P1, each choosing a category with at least one legal vertex left. Both players see every earlier move, so this is a finite game with perfect information. It has 85 decision nodes and 254 end positions. There are 254 and not $4^4=256$ because the board has only four City vertices: after the first three picks $C,C,C$ or $R,C,C$, no City vertex is still legal, so the plays $CCCC$ and $RCCC$ cannot happen.
 
 \section{Moves, Strategies and Equilibria}\label{sec:concepts}
 In a sequential game, several different objects can all be drawn as trees: the game itself, one play of it, and a player's plan. They are easy to confuse, so we define each one before we use it, with an example from our draft.
